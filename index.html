@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>هم‌آوا پلاس | تماشای همزمان فیلم و آهنگ + چت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div class="bg-animation">
+    <div class="circle c1"></div>
+    <div class="circle c2"></div>
+    <div class="circle c3"></div>
+  </div>
+
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">🎬</span>
+        <h1>هم‌آوا پلاس</h1>
+      </div>
+      <p class="tagline">فیلم و آهنگ همزمان + چت زنده</p>
+    </header>
+
+    <!-- Connection Panel -->
+    <section id="connection-panel" class="panel">
+      <div class="panel-inner">
+        <h2>شروع جلسه مشترک</h2>
+        <p class="hint">یکی اتاق بسازد و لینک را برای نفر دوم بفرستد</p>
+
+        <div class="actions">
+          <button id="btn-create" class="btn btn-primary">
+            <span class="btn-icon">✨</span>
+            ساخت اتاق جدید
+          </button>
+          <div class="or">یا</div>
+          <div class="join-box">
+            <button id="btn-join" class="btn btn-secondary">ورود به اتاق</button>
+            <input type="text" id="room-input" placeholder="کد اتاق را وارد کنید" maxlength="20" autocomplete="off">
+          </div>
+        </div>
+
+        <div id="room-info" class="room-info hidden">
+          <div class="room-code-box">
+            <span class="label">کد اتاق شما:</span>
+            <span id="room-code" class="code"></span>
+            <button id="btn-copy" class="btn-copy" title="کپی کد">📋</button>
+          </div>
+          <p class="share-hint">این کد یا لینک زیر را برای دوستت بفرست</p>
+          <div class="link-box">
+            <input type="text" id="share-link" readonly>
+            <button id="btn-copy-link" class="btn-copy">کپی لینک</button>
+          </div>
+          <div id="status" class="status waiting">در انتظار اتصال دوست...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content (Player + Chat) -->
+    <section id="main-panel" class="main-panel hidden">
+      <div class="main-grid">
+        <!-- Player Side -->
+        <div class="player-side">
+          <div class="connection-status">
+            <span id="conn-status" class="badge">متصل</span>
+            <span id="role-badge" class="badge role"></span>
+          </div>
+
+          <!-- Media Type Toggle -->
+          <div class="media-type">
+            <button id="type-video" class="type-btn active">🎬 فیلم</button>
+            <button id="type-audio" class="type-btn">🎵 آهنگ</button>
+          </div>
+
+          <!-- Video Container -->
+          <div id="video-container" class="media-container">
+            <video id="video" playsinline preload="auto" crossorigin="anonymous"></video>
+            <div class="video-overlay" id="video-overlay">
+              <span>لینک فیلم را وارد کنید</span>
+            </div>
+          </div>
+
+          <!-- Audio Visualizer (for audio mode) -->
+          <div id="audio-container" class="media-container hidden">
+            <div class="visualizer" id="visualizer">
+              <div class="bar" style="--i:1"></div>
+              <div class="bar" style="--i:2"></div>
+              <div class="bar" style="--i:3"></div>
+              <div class="bar" style="--i:4"></div>
+              <div class="bar" style="--i:5"></div>
+              <div class="bar" style="--i:6"></div>
+              <div class="bar" style="--i:7"></div>
+              <div class="bar" style="--i:8"></div>
+              <div class="bar" style="--i:9"></div>
+              <div class="bar" style="--i:10"></div>
+              <div class="bar" style="--i:11"></div>
+              <div class="bar" style="--i:12"></div>
+            </div>
+            <div class="track-info">
+              <div class="cover"><div class="cover-inner">🎶</div></div>
+              <div class="track-text">
+                <h3 id="track-title">آهنگ انتخاب نشده</h3>
+                <p id="track-status">لینک آهنگ را وارد کنید</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- URL Input -->
+          <div class="url-section">
+            <input type="url" id="media-url" placeholder="لینک مستقیم فیلم (mp4) یا آهنگ (mp3)...">
+            <button id="btn-load" class="btn btn-small">بارگذاری</button>
+          </div>
+          <p class="url-hint">لینک باید مستقیم به فایل باشد (mp4/webm برای فیلم، mp3/ogg برای آهنگ). برخی سایت‌ها CORS دارند.</p>
+
+          <!-- Progress -->
+          <div class="progress-container">
+            <span id="current-time">۰:۰۰</span>
+            <input type="range" id="progress" min="0" max="100" value="0" step="0.1">
+            <span id="duration">۰:۰۰</span>
+          </div>
+
+          <!-- Controls -->
+          <div class="controls">
+            <button id="btn-play" class="ctrl-btn play" title="پخش / توقف">
+              <span class="icon-play">▶</span>
+              <span class="icon-pause hidden">⏸</span>
+            </button>
+            <button id="btn-sync" class="ctrl-btn" title="همگام‌سازی مجدد">🔄</button>
+          </div>
+
+          <div class="volume-box">
+            <span>🔊</span>
+            <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+          </div>
+        </div>
+
+        <!-- Chat Side -->
+        <div class="chat-side">
+          <div class="chat-header">
+            <h3>💬 چت زنده</h3>
+            <span id="chat-status" class="chat-status">آنلاین</span>
+          </div>
+          <div id="chat-messages" class="chat-messages">
+            <div class="chat-welcome">سلام! اینجا می‌تونید با هم حرف بزنید 👋</div>
+          </div>
+          <div class="emoji-bar" id="emoji-bar">
+            <button class="emoji-btn" data-emoji="😀">😀</button>
+            <button class="emoji-btn" data-emoji="😂">😂</button>
+            <button class="emoji-btn" data-emoji="😍">😍</button>
+            <button class="emoji-btn" data-emoji="🥰">🥰</button>
+            <button class="emoji-btn" data-emoji="😎">😎</button>
+            <button class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button class="emoji-btn" data-emoji="❤️">❤️</button>
+            <button class="emoji-btn" data-emoji="👍">👍</button>
+            <button class="emoji-btn" data-emoji="🎉">🎉</button>
+            <button class="emoji-btn" data-emoji="😢">😢</button>
+            <button class="emoji-btn" data-emoji="😮">😮</button>
+            <button class="emoji-btn" data-emoji="👏">👏</button>
+          </div>
+          <div class="chat-input-box">
+            <input type="text" id="chat-input" placeholder="پیام بنویسید..." maxlength="300" autocomplete="off">
+            <button id="btn-send" class="btn-send">ارسال</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>ساخته شده با ❤️ برای لحظات مشترک • هم‌آوا پلاس</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
